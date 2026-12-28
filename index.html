@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Leitor em Rolagem</title>
+  <style>
+    :root {
+      --bg: #0b0c0e;
+      --surface: #131519;
+      --text: #e2e4e9;
+      --muted: #8a919e;
+      --accent: #7ec8e3;
+      --border: #22262e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.9;
+      padding-bottom: calc(104px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+
+    #progresso {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 100;
+    }
+
+    main {
+      max-width: 68ch;
+      margin: 0 auto;
+      padding: 80px 24px 40px;
+    }
+
+    section.trecho {
+      padding: 48px 0 64px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    section.trecho:last-child {
+      border-bottom: none;
+    }
+
+    .meta {
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    h1, h2 {
+      font-weight: normal;
+      margin-bottom: 24px;
+      overflow-wrap: break-word;
+    }
+
+    h1 { font-size: 2.1rem; }
+    h2 { font-size: 1.45rem; }
+
+    p {
+      margin-bottom: 1.45em;
+      font-size: 1.12rem;
+      overflow-wrap: break-word;
+    }
+
+    figure.cena-chave {
+      margin: 36px 0;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      text-align: center;
+    }
+
+    figure.cena-chave img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto 10px;
+    }
+
+    figcaption {
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .player {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(11, 12, 14, 0.96);
+      border-top: 1px solid var(--border);
+      padding: 12px 24px calc(12px + env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-family: monospace;
+      font-size: 0.82rem;
+      color: var(--muted);
+      z-index: 90;
+    }
+
+    .player strong {
+      color: var(--text);
+      overflow-wrap: break-word;
+    }
+
+    .controles {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    button {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 6px 12px;
+      cursor: pointer;
+      font-family: monospace;
+      font-size: 0.82rem;
+      touch-action: manipulation;
+    }
+
+    button:hover {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding-bottom: calc(126px + env(safe-area-inset-bottom));
+        line-height: 1.82;
+      }
+
+      main {
+        padding: 44px 18px 28px;
+      }
+
+      section.trecho {
+        padding: 36px 0 48px;
+      }
+
+      h1 { font-size: 1.65rem; }
+      h2 { font-size: 1.25rem; }
+      p { font-size: 1.05rem; }
+
+      .player {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+      }
+
+      .controles {
+        width: 100%;
+      }
+
+      .controles button {
+        flex: 1;
+        min-height: 44px;
+        padding: 10px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="progresso"></div>
+
+  <main>
+    <section class="trecho" data-musica="" data-nome="Aguardando início">
+      <div class="meta">Abertura</div>
+      <h1>[Título da Obra]</h1>
+      <p>[Rola para baixo ou clica em "Ativar áudio automático" no rodapé para liberar a troca de faixas durante a leitura.]</p>
+    </section>
+
+    <section class="trecho" data-musica="audio/decks-dark.m4a" data-nome="Decks Dark (Instrumental)">
+      <div class="meta">Bloco 01</div>
+      <h2>[Cabeçalho do Bloco 1]</h2>
+      <p>[Parágrafo de abertura sob a primeira faixa.]</p>
+      <p>[Continuação na mesma faixa — ao rolar para o próximo bloco, o áudio não reinicia.]</p>
+    </section>
+
+    <section class="trecho" data-musica="audio/decks-dark.m4a" data-nome="Decks Dark (Instrumental)">
+      <div class="meta">Bloco 02</div>
+      <h2>[Cabeçalho do Bloco 2]</h2>
+      <p>[Mesmo data-musica do bloco anterior: mantém o ponto atual da trilha.]</p>
+    </section>
+
+    <section class="trecho" data-musica="null" data-nome="Silêncio">
+      <div class="meta">Bloco 03</div>
+      <h2>[Pausa / Silêncio]</h2>
+      <p>[Com data-musica="null", o player faz fade-out e pausa enquanto este trecho ocupa o centro do ecrã.]</p>
+    </section>
+
+    <section class="trecho" data-musica="audio/you-and-whose-army.m4a" data-nome="You and Whose Army? (Instrumental)">
+      <div class="meta">Bloco 04</div>
+      <h2>[Virada de Clima]</h2>
+      <p>[Ao entrar neste bloco, a trilha muda automaticamente para a segunda faixa.]</p>
+    </section>
+  </main>
+
+  <footer class="player">
+    <div>Trilha ativa: <strong id="statusSom">Aguardando início</strong></div>
+    <div class="controles">
+      <button id="btnAuto" type="button">Ativar áudio automático</button>
+      <button id="btnMute" type="button">Silenciar</button>
+    </div>
+  </footer>
+
+  <audio id="audio" loop preload="auto" playsinline></audio>
+
+  <script>
+    const audio = document.getElementById("audio");
+    const statusSom = document.getElementById("statusSom");
+    const btnAuto = document.getElementById("btnAuto");
+    const btnMute = document.getElementById("btnMute");
+    const secoes = Array.from(document.querySelectorAll("section.trecho"));
+
+    let audioLiberado = false;
+    let mutado = false;
+    let faixaAtual = null;
+    let fadeTimer = null;
+    let secaoAtiva = secoes[0] || null;
+    let canplayHandler = null;
+
+    function limparFade() {
+      if (fadeTimer) {
+        clearInterval(fadeTimer);
+        fadeTimer = null;
+      }
+    }
+
+    function limparCanplay() {
+      if (canplayHandler) {
+        audio.removeEventListener("canplay", canplayHandler);
+        canplayHandler = null;
+      }
+    }
+
+    function fadeOutEPausar(resetar = false) {
+      limparFade();
+      if (audio.paused) {
+        if (resetar) faixaAtual = null;
+        return;
+      }
+      fadeTimer = setInterval(() => {
+        if (audio.volume > 0.08) {
+          audio.volume = Math.max(0, audio.volume - 0.08);
+        } else {
+          audio.volume = 0;
+          audio.pause();
+          if (resetar) faixaAtual = null;
+          limparFade();
+        }
+      }, 60);
+    }
+
+    function fadeIn() {
+      limparFade();
+      audio.muted = mutado;
+      audio.volume = 0;
+      const p = audio.play();
+      if (p && p.catch) {
+        p.catch(() => {});
+      }
+      fadeTimer = setInterval(() => {
+        if (audio.volume < 0.92) {
+          audio.volume = Math.min(1, audio.volume + 0.08);
+        } else {
+          audio.volume = 1;
+          limparFade();
+        }
+      }, 60);
+    }
+
+    function lerSecao(sec) {
+      if (!sec) return { musica: null, nome: "Silêncio" };
+      const rawMusica = sec.dataset.musica;
+      const musica = (!rawMusica || rawMusica === "null") ? null : rawMusica;
+      const nome = sec.dataset.nome || (musica ? musica : "Silêncio");
+      return { musica, nome };
+    }
+
+    function aplicarTrilha(musica, nome, forcarPlay = false) {
+      if (!musica) {
+        statusSom.textContent = nome || "Silêncio";
+        limparCanplay();
+        fadeOutEPausar(true);
+        return;
+      }
+
+      statusSom.textContent = nome || musica;
+
+      if (faixaAtual === musica && audio.src) {
+        if (audioLiberado && !mutado && (audio.paused || forcarPlay)) {
+          fadeIn();
+        }
+        return;
+      }
+
+      faixaAtual = musica;
+      limparFade();
+      limparCanplay();
+      audio.pause();
+      audio.src = musica;
+      audio.load();
+
+      if (audioLiberado && !mutado) {
+        canplayHandler = () => {
+          limparCanplay();
+          fadeIn();
+        };
+        audio.addEventListener("canplay", canplayHandler, { once: true });
+      }
+    }
+
+    function detectarSecaoAtual() {
+      const total = document.documentElement.scrollHeight - window.innerHeight;
+      if (total > 0 && window.scrollY >= total - 40) {
+        return secoes[secoes.length - 1] || null;
+      }
+
+      const alvoY = window.innerHeight * 0.5;
+      let melhor = secaoAtiva || secoes[0] || null;
+      let menorDistancia = Infinity;
+
+      secoes.forEach((sec) => {
+        const rect = sec.getBoundingClientRect();
+        const centro = rect.top + rect.height / 2;
+        const dist = Math.abs(centro - alvoY);
+        if (rect.top <= alvoY + 120 && rect.bottom >= alvoY - 120 && dist < menorDistancia) {
+          menorDistancia = dist;
+          melhor = sec;
+        }
+      });
+
+      return melhor;
+    }
+
+    const observador = new IntersectionObserver((entradas) => {
+      entradas.forEach((entrada) => {
+        if (!entrada.isIntersecting) return;
+        secaoAtiva = entrada.target;
+        const { musica, nome } = lerSecao(secaoAtiva);
+        aplicarTrilha(musica, nome);
+      });
+    }, {
+      rootMargin: "-35% 0px -35% 0px",
+      threshold: 0.05
+    });
+
+    secoes.forEach((sec) => observador.observe(sec));
+
+    window.addEventListener("scroll", () => {
+      const total = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = total > 0 ? (window.scrollY / total) * 100 : 0;
+      document.getElementById("progresso").style.width = pct + "%";
+
+      const atual = detectarSecaoAtual();
+      if (atual && atual !== secaoAtiva) {
+        secaoAtiva = atual;
+        const { musica, nome } = lerSecao(secaoAtiva);
+        aplicarTrilha(musica, nome);
+      }
+    }, { passive: true });
+
+    btnAuto.addEventListener("click", () => {
+      audioLiberado = true;
+      btnAuto.textContent = "Áudio automático ativo";
+      secaoAtiva = detectarSecaoAtual() || secaoAtiva;
+      const { musica, nome } = lerSecao(secaoAtiva);
+      aplicarTrilha(musica, nome, true);
+    });
+
+    btnMute.addEventListener("click", () => {
+      audioLiberado = true;
+      mutado = !mutado;
+      audio.muted = mutado;
+      btnMute.textContent = mutado ? "Ativar som" : "Silenciar";
+      if (!mutado) {
+        secaoAtiva = detectarSecaoAtual() || secaoAtiva;
+        const { musica, nome } = lerSecao(secaoAtiva);
+        aplicarTrilha(musica, nome, true);
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        limparFade();
+      } else if (audioLiberado && !mutado && faixaAtual && audio.paused) {
+        secaoAtiva = detectarSecaoAtual() || secaoAtiva;
+        const { musica, nome } = lerSecao(secaoAtiva);
+        if (musica) aplicarTrilha(musica, nome, true);
+      }
+    });
+  </script>
+
+</body>
+</html>
